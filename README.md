@@ -4,7 +4,7 @@
 
 A Claude skill that audits how a Java application integrates with large language models, end to end: how input enters, how prompts are built, how models are called, how tools, memory and retrieval behave, how output is handled and delivered, and how the whole flow fails, costs money and handles personal data. It also covers apps that expose or consume MCP, and multi-agent setups.
 
-Version 1.0.0 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Version 1.0.1 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 ## What it covers
 

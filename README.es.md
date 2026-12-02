@@ -4,7 +4,7 @@
 
 Skill de Claude que audita de extremo a extremo cómo una aplicación Java se integra con modelos de lenguaje: cómo entra la entrada, cómo se construyen los prompts, cómo se llama al modelo, cómo se comportan las herramientas, la memoria y la recuperación (RAG), cómo se trata y entrega la salida, y cómo falla, cuánto cuesta y cómo maneja los datos personales todo el flujo. También cubre aplicaciones que exponen o consumen MCP y montajes multiagente.
 
-Versión 1.0.0 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Versión 1.0.1 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 ## Qué cubre
 

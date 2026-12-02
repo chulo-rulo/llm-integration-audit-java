@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (2026-12-02)
+
+Clarifications from an external review. No new checks; detection is unchanged.
+
+- Rule 3: cite only evidence read in the session; never reconstruct paths, lines or symbols from memory.
+- Rule 4: a [REQ] that depends on external configuration, infrastructure or deployment is "Likely" or "Needs runtime check", never "Confirmed" from code alone.
+- B02: check secret history with read-only git commands when available; otherwise a runtime check.
+- Step 5: final self-check before writing the report (trace, mitigation challenged, [REQ]/[REC] and severity, masked secrets).
+- Step 6: examples of grouping by root cause.
+
 ## 1.0.0 (2026-11-10)
 
 First public release. No changes to the audit rules since 0.5.2.

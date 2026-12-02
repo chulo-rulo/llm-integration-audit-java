@@ -5,7 +5,7 @@ description: Audit how a Java app integrates with LLMs end to end (Spring AI, La
 
 # LLM Integration Audit for Java
 
-Version 1.0.0 · Facts last verified: 2026-11-06 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Version 1.0.1 · Facts last verified: 2026-11-06 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 > Review guidance, not a security guarantee. Findings come from static reading unless the user allows running something. A clean report does not mean the integration is safe.
 
@@ -30,11 +30,13 @@ Read these only when the step that needs them is reached:
 
 1. Read-only. Do not modify the project. Propose fixes in the report only.
 2. Trace flows, do not tick boxes. A finding exists when you can follow the data from where it enters to where the problem happens. The checklist tells you where to look; the trace is the finding.
-3. Evidence is mandatory. Every finding cites `file:line` and the path that proves it (entry point → … → sink).
+3. Evidence is mandatory. Every finding cites `file:line` and the path that proves it (entry point → … → sink). Cite only files, lines, symbols, properties and annotations you actually read in this session; never reconstruct them from memory. If line numbers are unavailable, cite the exact file and symbol.
 4. Every finding has a confidence level:
    - Confirmed: the code path is fully traced, or framework behavior was verified in the library (rule 7).
    - Likely: depends on framework behavior or configuration you could not verify; say what to check.
    - Needs runtime check: cannot be decided statically (env vars, provider console settings, actual model behavior).
+
+   A [REQ] whose outcome depends on external configuration, infrastructure or deployment (gateways, secret managers, instance count, provider settings) is never "Confirmed" from code alone: mark it "Likely" or "Needs runtime check" and say what to verify.
 5. Try to disprove each finding before reporting it: look for a mitigation elsewhere (advisor, filter, aspect, gateway, framework default). If you cannot rule one out, lower the confidence instead of dropping or inflating it.
 6. Each checklist item is tagged [REQ] (requirement: deviation is a finding) or [REC] (recommendation: deviation is a suggestion, unless the threat context makes it a requirement). Do not present recommendations as violations.
 7. Framework defaults change between versions. Never assert a default from memory. Read the project's dependency versions, then verify the behavior for that exact version, in this order:
@@ -115,10 +117,15 @@ Re-read the code for every candidate finding, apply rules 5 and 7, assign confid
 - One root cause = one finding, listing all affected locations.
 - Findings closed by the same fix are merged into one (mention the secondary effects inside it).
 - Before writing the report, go through every cell of the coverage matrix and the data store inventory that is empty, "no", "—", "?" or "not covered", and resolve each one as a finding, an explained decision, "n/a" with the reason, or a runtime check. A gap that only appears in a table is easy to miss.
+- Final self-check before writing the report:
+  1. Every finding has a trace from entry point to sink and evidence you read.
+  2. Every finding was challenged for a mitigation elsewhere (rule 5).
+  3. No [REC] is presented as a [REQ] violation, and severities follow the Severity rules.
+  4. No secret appears unmasked (rule 10).
 
 ### Step 6 — Report
 
-Produce the report with `references/report-template.md`. Keep it usable: full entries only for Critical and High; Medium, Low and hardening go in compact tables. If there are more than about 15 Critical and High findings, keep full entries for the most severe and group the rest by root cause. If there are no findings, follow the no-findings section of the template. Then ask whether to save it as `LLM_AUDIT.md` at the project root.
+Produce the report with `references/report-template.md`. Keep it usable: full entries only for Critical and High; Medium, Low and hardening go in compact tables. If there are more than about 15 Critical and High findings, keep full entries for the most severe and group the rest by root cause: the same missing filter or check, the same unvalidated sink, the same tenant or user isolation gap, or the same misconfigured component, listing every affected `file:line`. If there are no findings, follow the no-findings section of the template. Then ask whether to save it as `LLM_AUDIT.md` at the project root.
 
 ## Severity
 
@@ -177,7 +184,7 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 
 ### B02 — Secrets and configuration (LLM02, LLM04 · 2025: LLM02, LLM03)
 
-- [REQ] Keys come from environment or a secret manager; none in the repo or its history, none in client bundles.
+- [REQ] Keys come from environment or a secret manager; none in the repo or its history, none in client bundles. Check the history with read-only git commands when a `.git` directory is available; otherwise list it as a runtime check.
 - [REQ] No keys in URLs or query strings (they leak into logs, proxies and error messages); use headers.
 - [REQ] Management endpoints (actuator `env`, `configprops`, `heapdump`, `loggers`) are not exposed or are protected.
 - [REQ] Configuration keys actually bind: a property under the wrong path or with a typo is usually ignored without warning. For security- or cost-relevant settings (safety settings, grounding, token caps, timeouts, retries), confirm the key exists for the framework version in use; recommend verifying at runtime (configuration properties endpoint or a test that reads the bound options).
