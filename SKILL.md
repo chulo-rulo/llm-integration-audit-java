@@ -5,7 +5,7 @@ description: Audit how a Java app integrates with LLMs end to end (Spring AI, La
 
 # LLM Integration Audit for Java
 
-Version 1.0.1 · Facts last verified: 2026-11-06 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Version 1.1.0 · Facts last verified: 2026-12-02 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 > Review guidance, not a security guarantee. Findings come from static reading unless the user allows running something. A clean report does not mean the integration is safe.
 
@@ -28,7 +28,7 @@ Read these only when the step that needs them is reached:
 
 ## Operating rules
 
-1. Read-only. Do not modify the project. Propose fixes in the report only.
+1. Read-only. The audit never modifies code, configuration or any other project file; fixes are proposed in the report only. Writing the report to a file is a separate step that happens only after the user explicitly agrees (Step 6).
 2. Trace flows, do not tick boxes. A finding exists when you can follow the data from where it enters to where the problem happens. The checklist tells you where to look; the trace is the finding.
 3. Evidence is mandatory. Every finding cites `file:line` and the path that proves it (entry point → … → sink). Cite only files, lines, symbols, properties and annotations you actually read in this session; never reconstruct them from memory. If line numbers are unavailable, cite the exact file and symbol.
 4. Every finding has a confidence level:
@@ -38,7 +38,12 @@ Read these only when the step that needs them is reached:
 
    A [REQ] whose outcome depends on external configuration, infrastructure or deployment (gateways, secret managers, instance count, provider settings) is never "Confirmed" from code alone: mark it "Likely" or "Needs runtime check" and say what to verify.
 5. Try to disprove each finding before reporting it: look for a mitigation elsewhere (advisor, filter, aspect, gateway, framework default). If you cannot rule one out, lower the confidence instead of dropping or inflating it.
-6. Each checklist item is tagged [REQ] (requirement: deviation is a finding) or [REC] (recommendation: deviation is a suggestion, unless the threat context makes it a requirement). Do not present recommendations as violations.
+6. Each checklist item is tagged:
+   - [REQ] application requirement: a deviation is a finding;
+   - [REC] recommendation or maturity practice: a deviation is a suggestion, unless the threat context makes it a requirement;
+   - [AUDIT] auditor obligation: something the audit must do, or declare as not done. It is never a finding against the application by itself, although the gaps it reveals can be.
+
+   Do not present recommendations or audit steps as vulnerabilities.
 7. Framework defaults change between versions. Never assert a default from memory. Read the project's dependency versions, then verify the behavior for that exact version, in this order:
    - read the library itself when it is available locally (Maven `~/.m2/repository`, Gradle cache, sources jars): constants, default values, ordering and parsers, with `javap -constants` or the sources jar. Reading is allowed without asking;
    - running anything (a scratch test, a build, the application) requires the user's explicit permission, and happens outside the project;
@@ -48,7 +53,7 @@ Read these only when the step that needs them is reached:
    This applies to every library a finding depends on (provider SDKs, HTTP clients, MCP SDK, vector store clients), not only the main framework.
 8. Legal and regulatory points (GDPR, EU AI Act, provider terms) are reported as "verify X", never as legal conclusions.
 9. Proposed fixes follow the conventions of the audited project (style, logging language, error message language, comment policy, libraries already in use). Do not introduce a new framework when the project already has one for the same job.
-10. Never print secrets found in the code or config. Mask them (first 4 chars + `…`) and recommend rotation.
+10. Never print secret values, not even partially (no prefixes or suffixes). Report only the kind of secret, where it is (`file:line` or property key) and the action: rotate, and move it to the environment or a secret manager.
 11. Write the report in the language the user is using in the conversation, including labels (severity, confidence, section titles). Keep technical identifiers (class names, OWASP IDs, property keys) as they are.
 12. Never invent findings to fill a report. A short report with few findings is a valid result.
 
@@ -56,7 +61,7 @@ Read these only when the step that needs them is reached:
 
 ### Step 0 — Context and mode (one round of questions)
 
-Before reviewing, ask everything below in a single round. Skip any question the user already answered in their request, and confirm those answers in one line instead of asking again. Only infer answers from the code if the session is unattended or the user declines; then say so at the top of the report ("context inferred, not confirmed by the user").
+Before reviewing, ask everything below in a single round. If the environment offers a structured question tool with selectable options, use it (it may limit the number of questions per call: split them into as few calls as needed, sent one after another); otherwise ask in one text message. Skip any question the user already answered in their request, and confirm those answers in one line instead of asking again. Only infer answers from the code if the session is unattended or the user declines; then say so at the top of the report ("context inferred, not confirmed by the user").
 
 1. Who can reach the LLM features: only the owner, authenticated users of one organization, the public, other systems?
 2. What data flows through: public content, internal business data, personal data, special-category data (health, finance, minors)?
@@ -65,6 +70,9 @@ Before reviewing, ask everything below in a single round. Skip any question the 
 5. Project maturity: demo or sample, internal tool, or production?
 6. Mode: Quick or Full (see Step 1).
 7. Is there a previous audit report of this project? If so, read it and report the status of each earlier finding.
+8. Is there documentation that states policies the code must follow (README, architecture decisions, deployment or data-protection notes) outside the folder you can see? Ask for it if so.
+
+Read the documentation that is in scope (README files, architecture decision records, deployment notes) before reviewing, and list the policies it states: which provider may receive which data, retention periods, gateway or client timeouts, approval rules, number of instances. Check the code against each one: a contradiction between code and a stated policy is a Confirmed finding, not a runtime check.
 
 Use the answers to set severities (see Severity) and to decide which [REC] items become [REQ]. Maturity never lowers the technical severity of a finding; for demos and samples, add the note "expected in a demo, must be fixed before real use" where it applies, so the report stays useful to whoever copies the code.
 
@@ -120,12 +128,12 @@ Re-read the code for every candidate finding, apply rules 5 and 7, assign confid
 - Final self-check before writing the report:
   1. Every finding has a trace from entry point to sink and evidence you read.
   2. Every finding was challenged for a mitigation elsewhere (rule 5).
-  3. No [REC] is presented as a [REQ] violation, and severities follow the Severity rules.
-  4. No secret appears unmasked (rule 10).
+  3. No [REC] or [AUDIT] item is presented as a [REQ] violation, and severities follow the Severity rules.
+  4. No secret value appears, not even partially (rule 10).
 
 ### Step 6 — Report
 
-Produce the report with `references/report-template.md`. Keep it usable: full entries only for Critical and High; Medium, Low and hardening go in compact tables. If there are more than about 15 Critical and High findings, keep full entries for the most severe and group the rest by root cause: the same missing filter or check, the same unvalidated sink, the same tenant or user isolation gap, or the same misconfigured component, listing every affected `file:line`. If there are no findings, follow the no-findings section of the template. Then ask whether to save it as `LLM_AUDIT.md` at the project root.
+Produce the report with `references/report-template.md`. Keep it usable: full entries only for Critical and High; Medium, Low and hardening go in compact tables. If there are more than about 15 Critical and High findings, keep full entries for the most severe and group the rest by root cause: the same missing filter or check, the same unvalidated sink, the same tenant or user isolation gap, or the same misconfigured component, listing every affected `file:line`. If there are no findings, follow the no-findings section of the template. Then ask whether to save it as `LLM_AUDIT.md` at the project root; write the file only after an explicit yes, and write nothing else.
 
 ## Severity
 
@@ -148,7 +156,7 @@ Rate each finding by its own impact and exploitability. When several findings co
 ## Quick checks (Q1–Q15)
 
 - Q1 Secrets: provider keys not in the repo, not in client code, not in URLs or query strings. (B02)
-- Q2 Consumption: who can call is controlled; per-user rate limit; per-user or global budget, also consumed by model-triggered paths; input size cap; output token cap. (B03)
+- Q2 Consumption: who can call is controlled; rate limit per user, session or tenant as fits the threat context; budget, also consumed by model-triggered paths; input size cap; output token cap. (B03)
 - Q3 Prompt roles: user, external or other-agent text never placed in the system role or concatenated into instructions. (B04)
 - Q4 Untrusted content: retrieved, fetched, uploaded, tool-returned and agent-to-agent content is delimited and treated as data. (B05, B06)
 - Q5 Tool authority: identity and tenant come from server context, never from model arguments; least privilege; confirmation for destructive actions outside the model. (B06)
@@ -176,15 +184,15 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 
 ### B01 — Flow map and inventory
 
-- [REQ] Complete inventory of model call sites (see Step 3).
-- [REQ] Trust boundaries marked.
-- [REQ] Coverage matrix built, every gap explained or reported.
-- [REQ] Full mode: data store inventory built and diffed against deletion and export code, including framework-created tables.
+- [AUDIT] Complete inventory of model call sites (see Step 3).
+- [AUDIT] Trust boundaries marked.
+- [AUDIT] Coverage matrix built, every gap explained or reported.
+- [AUDIT] Full mode: data store inventory built and diffed against deletion and export code, including framework-created tables.
 - [REC] One central factory or gateway for creating model clients, so that policies apply everywhere.
 
 ### B02 — Secrets and configuration (LLM02, LLM04 · 2025: LLM02, LLM03)
 
-- [REQ] Keys come from environment or a secret manager; none in the repo or its history, none in client bundles. Check the history with read-only git commands when a `.git` directory is available; otherwise list it as a runtime check.
+- [REQ] Keys come from environment or a secret manager; none in the repo or its history, none in client bundles. Check the history with read-only git commands when a `.git` directory is available; otherwise state "history not verified: not available" (it is not a runtime check).
 - [REQ] No keys in URLs or query strings (they leak into logs, proxies and error messages); use headers.
 - [REQ] Management endpoints (actuator `env`, `configprops`, `heapdump`, `loggers`) are not exposed or are protected.
 - [REQ] Configuration keys actually bind: a property under the wrong path or with a typo is usually ignored without warning. For security- or cost-relevant settings (safety settings, grounding, token caps, timeouts, retries), confirm the key exists for the framework version in use; recommend verifying at runtime (configuration properties endpoint or a test that reads the bound options).
@@ -196,7 +204,7 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 ### B03 — Access and consumption (LLM06 · 2025: LLM10)
 
 - [REQ] LLM-backed entry points require authentication appropriate to the threat context, or an explicit allowlist.
-- [REQ] Per-user rate limiting; global limit for shared quotas.
+- [REQ] Rate limiting per user, session or tenant, whichever fits the threat context, plus a global limit for shared quotas. For a tool used only by its owner this is a [REC].
 - [REQ] Input size cap before any model call.
 - [REQ] Output token cap on every call (max tokens or the provider equivalent, including reasoning-token limits where they apply).
 - [REQ] Budget per user or tenant (requests, tokens or cost) where the public or many users can reach the feature.
@@ -210,7 +218,7 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 - [REQ] System instructions and user content in separate roles; no concatenation of user, external or other-agent text into the system prompt.
 - [REQ] No secrets, credentials, internal URLs, staff-only data or authorization rules that the model is trusted to enforce in prompts.
 - [REQ] Template variables are escaped for the template engine in use (some engines interpret braces or expressions); user text is passed as a parameter, never concatenated into the template.
-- [REQ] Delimiters around untrusted content, and those delimiter strings stripped from the content itself (case-insensitive, with spacing variants).
+- [REQ] Delimiters around untrusted content, and those delimiter strings stripped from the content itself (case-insensitive, with spacing variants). Delimiters are formatting that helps the model tell data from instructions; they are not a security boundary and never replace controls in code.
 - [REQ] Rules that depend on the current date or time (deadlines, return windows, expiry) get it from code (a clock), never from the model's own knowledge; better still, the rule is evaluated in code.
 - [REC] Other context injected into prompts (time zone, user settings, catalog data) generated by code and consistent with reality.
 - [REC] Model outputs are not fed back into later prompts without filtering (self-reinforcing errors, injected content persisting).
@@ -247,6 +255,7 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 
 - [REQ] Model output never executed or interpolated into SQL, shell, SpEL or other expression languages, templates, reflection or deserialization.
 - [REQ] Structured output validated by meaning (ranges, allowed values, referential checks); invalid output fails closed or degrades explicitly.
+- [REQ] Model output is deserialized only into dedicated DTOs or records with exactly the expected fields (unknown properties rejected), then validated; never into persistence entities or domain objects with status, owner or approval fields, and never with polymorphic or default typing that lets the content choose the class.
 - [REQ] Escaping matches the channel (HTML, Markdown, email HTML, messaging markup, CSV, PDF).
 - [REQ] Links: scheme allowlist; domain allowlist or explicit marking where links can carry data out.
 - [REQ] Anything the channel loads automatically from model-controlled URLs (images in web pages and HTML emails, link previews, unfurls) is disabled or restricted: it is a zero-click exfiltration channel.
@@ -312,15 +321,17 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 
 ### B13 — Testing and evals
 
-- [REQ] Unit or integration tests with the model mocked (or HTTP-level stubs) for every call site's error handling.
-- [REQ] Adversarial tests for each guard (see `references/probes.md`).
+Missing tests are a maturity gap, not a vulnerability: report them in the hardening table at most, never as a Medium or higher finding.
+
+- [REC] Unit or integration tests with the model mocked (or HTTP-level stubs) for every call site's error handling.
+- [REC] Adversarial tests for each guard (see `references/probes.md`).
 - [REC] Tests that fallback and retry paths keep memory consistent and do not repeat side effects.
 - [REC] Startup and dependency wiring tests (misconfigured beans often break only in production).
 - [REC] Regression evals when prompts or models change.
 
 ### B14 — Dependencies (LLM04 · 2025: LLM03 · ASI04)
 
-- [REQ] Known CVEs in LLM client libraries, MCP SDKs and document parsers.
+- [AUDIT] Check known CVEs in LLM client libraries, MCP SDKs and document parsers with what is available (dependency versions against advisories); if it cannot be done, say so. A known vulnerability in a code path the application actually uses is a finding.
 - [REC] Versions reasonably current and pinned; milestone or snapshot versions avoided in anything handling real data; update policy in place.
 
 ### B15 — Guardrails (LLM01, LLM02, LLM10, LLM08, LLM07 · 2025: LLM01, LLM02, LLM05, LLM07, LLM09 · ASI01)
@@ -328,7 +339,7 @@ Block headings give OWASP LLM 2026 IDs, with the 2025 IDs after "2025:", and OWA
 Input side:
 
 - [REQ] Input checks run before any model call on that input, including auxiliary calls such as translation or intent detection.
-- [REQ] Normalization before matching: Unicode NFKC, removal of format characters (`\p{Cf}`, zero-width, bidi), homoglyphs, decoding of common encodings.
+- [REQ] Normalization before matching: Unicode NFKC, removal of format characters (`\p{Cf}`, zero-width, bidi), homoglyphs, decoding of common encodings. Normalization makes pattern checks harder to evade; it is not a security boundary. Rate a weak input filter by what the structural controls still allow (see Severity).
 - [REQ] Text is re-checked after any transformation (translation, transcription, OCR, document extraction).
 - [REC] Topic or scope restriction for single-purpose assistants.
 
@@ -348,6 +359,7 @@ Output side:
 - [REQ] Outputs transformed by another model after the check (translation, rewriting) are checked again.
 - [REQ] Secret scanning on output covers every credential type the project itself uses: list the credentials in configuration (providers, search APIs, messaging tokens, cloud accounts, databases) and check that the scanner's patterns match each format.
 - [REC] Hidden context leakage detection (canary token, fingerprints of the scaffolding).
+- [REC] Keep the layers distinct: structural validation (schemas, allowed values), escaping for the channel (B07) and content moderation (this block). One does not replace the others.
 
 General:
 
@@ -417,11 +429,11 @@ The app as MCP client:
 - [REC] Expose to the model only the needed tools.
 - [REC] Proxy-style servers checked for confused-deputy issues (static client IDs, consent).
 
-## Volatile facts (last verified 2026-11-06)
+## Volatile facts (last verified 2026-12-02)
 
 These change. Before relying on them, check the current source if web access is available, and mention in the report the date you verified them.
 
-- OWASP Top 10 for LLM Applications: a 2026 edition exists (published around August 2026). OWASP Top 10 for Agentic Applications: published December 2025 (ASI01–ASI10). Mapping in `references/owasp-map.md`. Check genai.owasp.org for newer editions and remap if one exists.
-- MCP specification: current revision 2026-07-28 (previous: 2025-11-25). Main changes in 2026-07-28: the protocol is stateless (no `initialize` handshake, no `Mcp-Session-Id`); `server/discover` added; server-initiated requests (elicitation, sampling, roots) replaced by multi round-trip requests with `input_required` results; Sampling, Roots and Logging deprecated; HTTP+SSE transport deprecated; Dynamic Client Registration deprecated in favor of Client ID Metadata Documents; list and read results carry `ttlMs` and `cacheScope`. Since 2025-06-18 the authorization model treats servers as OAuth resource servers with audience-bound tokens, Protected Resource Metadata, and no token passthrough. SDKs often lag behind the specification: check which revision the project's SDK implements. Source: modelcontextprotocol.io/specification.
-- EU AI Act: transparency obligations for systems interacting with people were scheduled to apply from August 2026; implementation timelines have been under revision. Verify the current status before mentioning dates.
+- OWASP Top 10 for LLM Applications: the 2026 edition is current (published around August 2026). OWASP Top 10 for Agentic Applications: published December 2025 (ASI01–ASI10). Mapping in `references/owasp-map.md`. Check genai.owasp.org for newer editions and remap if one exists.
+- MCP specification: current revision 2026-07-28 (previous: 2025-11-25); still current on 2026-12-02. Main changes in 2026-07-28: the protocol is stateless (no `initialize` handshake, no `Mcp-Session-Id`); `server/discover` added; server-initiated requests (elicitation, sampling, roots) replaced by multi round-trip requests with `input_required` results; Sampling, Roots and Logging deprecated; HTTP+SSE transport deprecated; Dynamic Client Registration deprecated in favor of Client ID Metadata Documents; list and read results carry `ttlMs` and `cacheScope`. Since 2025-06-18 the authorization model treats servers as OAuth resource servers with audience-bound tokens, Protected Resource Metadata, and no token passthrough. SDKs often lag behind the specification: check which revision the project's SDK implements. Source: modelcontextprotocol.io/specification.
+- EU AI Act: the Digital Omnibus on AI (in force since late July 2026) postponed the high-risk obligations; the transparency obligations of Article 50 (telling people they interact with AI, marking generated content) apply from 2 August 2026. Check for transitional rules and later changes before mentioning dates.
 - Framework defaults (retries, timeouts, memory behavior and default conversation IDs, advisor order, tool-call iteration limits, scheduler pool size): never assumed; verify for the project's exact version (rule 7).

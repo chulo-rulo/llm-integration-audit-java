@@ -4,7 +4,7 @@
 
 Skill de Claude que audita de extremo a extremo cómo una aplicación Java se integra con modelos de lenguaje: cómo entra la entrada, cómo se construyen los prompts, cómo se llama al modelo, cómo se comportan las herramientas, la memoria y la recuperación (RAG), cómo se trata y entrega la salida, y cómo falla, cuánto cuesta y cómo maneja los datos personales todo el flujo. También cubre aplicaciones que exponen o consumen MCP y montajes multiagente.
 
-Versión 1.0.1 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Versión 1.1.0 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 ## Qué cubre
 
@@ -41,20 +41,22 @@ references/detection.md      patrones de detección por cliente, dónde viven lo
 references/report-template.md estructura del informe, incluido el caso sin hallazgos
 references/owasp-map.md      mapeo OWASP LLM 2025/2026 y Agentic
 references/probes.md         ideas de pruebas adversarias
+VALIDATION.md                cómo se validó la skill: protocolo, criterios, resultados y fallos
 CHANGELOG.md                 versiones y notas de mantenimiento
 ```
 
 ## Validación hasta ahora
 
-Medida durante el desarrollo, con sus límites:
+Medida durante el desarrollo, con sus límites. El protocolo, los criterios de puntuación y los casos fallidos están en `VALIDATION.md` (en inglés).
 
 - Dos repositorios de prueba con fallos sembrados (Spring AI, LangChain4j, servidor MCP; 63 fallos y 27 señuelos en total): 41,5 de 42 y 21 de 21 fallos encontrados, sin falsos positivos en los señuelos (v0.2, v0.3 y de nuevo con la v0.5.1).
 - Un proyecto multi-tenant casi limpio (Spring AI): encontró los dos fallos sembrados, no reportó ningún señuelo ni inventó hallazgos; los hallazgos adicionales eran defectos reales, verificados contra las fuentes del framework. La severidad salió un nivel alta en los hallazgos de consumo, lo que dio lugar a las reglas de calibración de la 0.5.2.
 - Modo Quick sobre el primer repositorio de prueba: 42 de 42 fallos encontrados, sin falsos positivos en los señuelos.
+- Un tercer repositorio de prueba sin Spring AI (SDK de OpenAI y Anthropic, HTTP directo, AWS Bedrock, Google Gen AI, Azure AI Inference, Quarkus LangChain4j y Quarkus MCP Server): 30 de 30 fallos encontrados con la 1.0.1, sin falsos positivos; además detectó tres defectos reales en señuelos que debían ser correctos.
 - Tres proyectos públicos de código abierto: unos 25 hallazgos revisados a mano como reales, ninguno falso.
 - Un proyecto privado en producción: 11 de 13 problemas conocidos con la primera versión; una vez corregidos, la re-auditoría con la 0.5.0 encontró 3 problemas medios más (límites de llamadas a herramientas configurados que no llegaban al cliente usado, memoria duplicada en el respaldo entre proveedores, texto personal etiquetado como impersonal) que la primera versión no podía detectar.
 
-Límites: los repositorios de prueba los escribió el mismo autor que la skill; no se ha probado el informe de un proyecto sin hallazgos; solo Spring AI y LangChain4j se han probado a fondo. La mejor prueba es tu propio proyecto: se agradecen, como issues, resultados con otros clientes, fallos no detectados, falsos positivos y desacuerdos de severidad.
+Límites: los repositorios de prueba los escribió el mismo autor que la skill, así que no es un benchmark independiente; no se ha probado el informe de un proyecto sin hallazgos; los frameworks de agentes (Google ADK, LangGraph4j, Semantic Kernel, Embabel, Koog) se detectan pero aún no se han validado. La mejor prueba es tu propio proyecto: se agradecen, como issues, resultados con otros clientes, fallos no detectados, falsos positivos y desacuerdos de severidad.
 
 ## Limitaciones
 

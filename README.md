@@ -4,7 +4,7 @@
 
 A Claude skill that audits how a Java application integrates with large language models, end to end: how input enters, how prompts are built, how models are called, how tools, memory and retrieval behave, how output is handled and delivered, and how the whole flow fails, costs money and handles personal data. It also covers apps that expose or consume MCP, and multi-agent setups.
 
-Version 1.0.1 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
+Version 1.1.0 · Apache-2.0 · Copyright (c) 2026 Igor Denyshchyk · Denis Art (DsA)
 
 ## What it covers
 
@@ -41,20 +41,22 @@ references/detection.md      detection patterns per client, where controls live
 references/report-template.md report structure, including the no-findings case
 references/owasp-map.md      OWASP LLM 2025/2026 and Agentic mapping
 references/probes.md         adversarial test ideas
+VALIDATION.md                how the skill was validated, scoring rules, results and misses
 CHANGELOG.md                 versions and maintenance notes
 ```
 
 ## Validation so far
 
-Measured during development, with honest limits:
+Measured during development, with honest limits. Protocol, scoring rules and the cases that failed are in `VALIDATION.md`.
 
 - Two seeded test repositories (Spring AI, LangChain4j, MCP server; 63 seeded issues and 27 decoys in total): 41.5 of 42 and 21 of 21 issues found, with no false positives on decoys (v0.2, v0.3 and again with v0.5.1).
 - One near-clean multi-tenant project (Spring AI): both seeded issues found, no decoy reported, no invented findings; the extra findings were real defects, verified against the framework sources. Severity was one level high on consumption findings, which led to the calibration rules in 0.5.2.
 - Quick mode on the first seeded repository: 42 of 42 issues found, no false positives on decoys.
+- A third seeded repository without Spring AI (OpenAI and Anthropic SDKs, raw HTTP, AWS Bedrock, Google Gen AI, Azure AI Inference, Quarkus LangChain4j and Quarkus MCP Server): 30 of 30 issues found with 1.0.1, no false positives; it also caught three real flaws in decoys meant to be correct.
 - Three public open-source projects: about 25 findings checked by hand as real, none false.
 - One private production project: 11 of 13 known issues found by the first version; after those were fixed, a re-audit with 0.5.0 found 3 further medium issues (configured tool-call limits not reaching the client in use, memory duplicated across provider fallback, personal text labeled as impersonal) that the first version could not detect.
 
-Limits: the test repositories were written by the same author as the skill; the report path for a project with no findings has not been exercised; only Spring AI and LangChain4j have been exercised in depth. The best test is your own project: results from other clients, missed issues, false positives and severity disagreements are welcome as issues.
+Limits: the test repositories were written by the same author as the skill, so this is not an independent benchmark; the report path for a project with no findings has not been exercised; agent frameworks (Google ADK, LangGraph4j, Semantic Kernel, Embabel, Koog) are detected but not yet validated. The best test is your own project: results from other clients, missed issues, false positives and severity disagreements are welcome as issues.
 
 ## Limitations
 

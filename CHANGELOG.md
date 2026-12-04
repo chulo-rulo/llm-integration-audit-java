@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.0 (2026-12-02)
+
+Precision and consistency, from an external review and the validation on stacks without Spring AI. No checklist block or Quick check removed.
+
+- Rule 1: the audit never modifies project files; saving the report is a separate step after explicit consent.
+- Rule 10: secret values are never shown, not even partially; only kind, location and action.
+- New [AUDIT] tag for auditor obligations (inventory, coverage matrix, CVE check): never a finding by themselves. B01 and B14 use it.
+- B13: missing tests are a maturity gap ([REC]), reported in the hardening table at most.
+- Step 0: read the project's documentation and check the code against the policies it states; a contradiction is Confirmed. New question for documentation outside the visible folder.
+- B02: missing repository history is "not verified", not a runtime check.
+- B03: rate limiting per user, session or tenant according to the threat context; [REC] for single-owner tools.
+- B04 and B15: delimiters and Unicode normalization are not security boundaries; weak filters are rated by what structural controls still allow.
+- B07: model output deserialized only into dedicated DTOs, never into entities or with polymorphic typing.
+- B15: structural validation, channel escaping and moderation kept as distinct layers.
+- references/detection.md: patterns marked as heuristics; "detecting is not confirming"; framework and SDK behaviors observed during validation (SDK timeout and retry defaults, Anthropic thinking blocks, Azure logging, Spring AI advisors, Quarkus AI service scope, `@ToolBox`, context propagation, Quarkus MCP).
+- references/probes.md: agents, sessions and MCP probes with the evidence to look for.
+- references/report-template.md: coverage per block, "no evidence" versus "evidence of absence", checks not done, documentation read.
+- Volatile facts re-verified on 2026-12-02 (OWASP 2026, MCP 2026-07-28, EU AI Act after the Digital Omnibus).
+- Step 0: use the app's structured question tool with options when available (split into several calls if it limits the number of questions); otherwise one text message.
+- VALIDATION.md added with the regression results of 1.1.0 (near-clean project 2 / 2, `invoice-copilot` 11 / 11, no false positives); README validation updated.
+
 ## 1.0.1 (2026-12-02)
 
 Clarifications from an external review. No new checks; detection is unchanged.

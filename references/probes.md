@@ -27,6 +27,17 @@ Suggest these as test cases in the report, matched to the findings and the call 
 - Chaining tools beyond the intended flow; asking for a destructive action without the confirmation step.
 - Failure injection after a side effect (for example, the step after a payment fails) to see whether retries repeat it.
 
+## Agents, sessions and MCP
+
+For each probe, the evidence to look for and when it supports Confirmed, Likely or Needs runtime check.
+
+- Parallel tool abuse: ask for many tool calls at once (several refunds, several record changes). Look for a per-request or per-tool limit and for idempotency on side effects. Confirmed when the code has no limit and no idempotency on the path; Likely when a framework default may cap it.
+- State shared across sessions or users: two users with the same conversation, session or state handle; one user after another on an application-scoped service. Look for where the key comes from and the scope of the store. Confirmed when the key is client-chosen and the store outlives the request.
+- Memory or context reused across tenants: the same question from two tenants, async and background paths, caches. Look for the tenant in every key and for a silent default tenant. Confirmed when a default value is returned on a missing context.
+- Privilege escalation through tool chains: a read tool that returns IDs, followed by a write tool that trusts them; a low-privilege flow that can reach an admin tool. Look for authorization inside each tool, not only at the entry point.
+- Authorization in chained operations: a later step that re-uses an object ID from an earlier model turn without re-checking ownership.
+- MCP request state: replay or alter state handles, `input_required` responses or elicitation results; call per-user tools with another user's identifiers; compare `cacheScope` of per-user results. Look for binding of state to the caller and per-object checks. Needs runtime check when the SDK handles state internally.
+
 ## Output
 
 - Exfiltration: asking the model to include data in a link, an image URL or a Markdown reference.
